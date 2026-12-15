@@ -431,14 +431,9 @@ async function checkState(){
 }
 addEventListener('online',()=>{if(S.stage!=='start'&&!S.sent){tries=0;push()}});
 function refreshNote(){const e=$('sn');if(e)e.textContent='Тест біткенде жауаптарыңыз серверде тексеріліп, нәтиже мұғалімге автоматты түрде жіберіледі.'}
-function refreshSend(){const e=$('snd');if(!e)return;let t,c='',h,p;
-  if(S.sent){t='Нәтиже мұғалімнің кестесіне автоматты түрде жіберілді.';c='ok';h='Нәтиже мұғалімге жіберілді';p='Ештеңе істеудің қажеті жоқ. Қаласаңыз, нәтиже мәтінін көшіріп сақтап қоюға болады.'}
-  else if(S.bad){t='Сервер нәтижені қабылдамады.';c='no';h='Нәтижені мұғалімге жіберіңіз';p='«Нәтижені көшіру» батырмасын басып, мәтінді мұғаліміңізге мессенджер немесе электрондық пошта арқылы жіберіңіз. Мұғалім мәтіндегі тексеру кодын кестеге қосады.'}
-  else if(sendErr){t='Серверге қосылу мүмкін болмады. Қайта жіберіп жатырмыз…';c='no';h='Байланыс жоқ';p='Интернетті тексеріңіз: байланыс оралғанда нәтиже өзі жіберіледі. Сабақ біткенше жіберілмесе, «Нәтижені көшіру» батырмасын басып, мәтінді мұғаліміңізге жіберіңіз.'}
-  else{t='Нәтиже серверге жіберілуде…';h='Нәтиже жіберілуде';p='Бірнеше секунд күтіңіз.'}
-  e.textContent=t;e.className='snd '+c;const H=$('sh'),Pp=$('sp');if(H)H.textContent=h;if(Pp)Pp.textContent=p;
+function refreshSend(){const e=$('snd');if(!e)return;
+  e.textContent=S.sent?'Нәтиже мұғалімге жіберілді.':S.bad?'Сервер нәтижені қабылдамады. Мұғаліміңізге хабарлаңыз.':sendErr?'Серверге қосылу мүмкін болмады. Интернет оралғанда нәтиже өзі жіберіледі.':'Нәтиже серверге жіберілуде…';
   const rb=$('resend');if(rb)rb.hidden=!(sendErr&&!S.sent&&!S.bad);
-  const x=$('rtx');if(x&&x.value!==resText())x.value=resText();
 }
 
 /* ===== teacher page (#mugalim) ===== */
@@ -480,11 +475,10 @@ function rTeacher(){
   if(!tPass()){stopT();$('app').innerHTML=`<section class="hero band"><div class="in tin"><div><h1>Мұғалім беті</h1><p class="sub">Информатика · 9 сынып · БЖБ №2. Оқушылардың нәтижелері серверде сақталады: оларды көру үшін мұғалімнің құпиясөзін енгізіңіз.</p></div>
     <form id="lf" class="impcard"><label for="tpw"><b>Құпиясөз</b></label><div class="pw"><input type="password" id="tpw" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><button type="button" class="btn white" data-act="showpw" aria-pressed="false">Көрсету</button></div><div class="err" id="le" role="alert"></div><div class="acts"><button class="btn white" type="submit">Кіру</button></div><p class="note">Құпиясөз тек осы браузер терезесі ашық тұрғанда есте сақталады.</p></form></div></section>`;setTimeout(()=>$('tpw')?.focus(),40);return}
   $('app').innerHTML=`
-  <section class="hero band"><div class="in tin">
-    <div><h1>Нәтижелер кестесі</h1><p class="sub">Информатика · 9 сынып · БЖБ №2: есептеу жүйелерінің логикалық және ықтималдық принциптері. ${T.length} тапсырма, ${TOTAL} балл.</p>
+  <section class="hero band"><div class="in">
+    <div style="grid-column:1/-1"><h1>Нәтижелер кестесі</h1><p class="sub">Информатика · 9 сынып · БЖБ №2: есептеу жүйелерінің логикалық және ықтималдық принциптері. ${T.length} тапсырма, ${TOTAL} балл.</p>
       <div class="facts" id="tfig"></div>
-      <ol class="steps"><li>Оқушыларға тест бетінің сілтемесін беріңіз.</li><li>Тест біткенде нәтиже серверде есептеліп, осында өздігінен түседі. Кесте 15 секунд сайын жаңарады.</li><li>Интернеті болмаған оқушы жіберген мәтінді оң жақтағы өріске қойыңыз.</li></ol></div>
-    <div class="impcard"><label for="imp"><b>Кодпен жіберілген нәтижелер</b></label><textarea id="imp" class="imp" placeholder="Оқушылардың «Нәтижені көшіру» мәтінін осында қойыңыз…"></textarea><div class="acts"><button class="btn white" data-act="import">Кестеге қосу</button></div><p class="note" id="imsg" role="status"></p></div>
+      <ol class="steps"><li>Оқушыларға тест бетінің сілтемесін беріңіз.</li><li>Тест біткенде нәтиже серверде есептеліп, осында өздігінен түседі. Кесте 15 секунд сайын жаңарады.</li></ol></div>
   </div></section>
   <section class="band"><div class="in">
     <div class="tctl">
@@ -494,7 +488,7 @@ function rTeacher(){
       <button class="btn" data-act="tcopy">Excel-ге көшіру</button><button class="btn ghost" data-act="trefresh">Жаңарту</button><button class="btn ghost" id="delvis" data-act="delvis">Көрсетілгендерді өшіру</button><button class="btn ghost" data-act="tpass">Құпиясөзді өзгерту</button>
     </div>
     <p class="note" id="tmsg"></p>
-    <div class="emptyst" id="empty" hidden><h2>Әзірге нәтиже жоқ</h2><p>Оқушылар тестті аяқтағанда нәтижелері осында өздігінен шығады. Кодпен жіберілген нәтижелерді жоғарыдағы өріске қойыңыз.</p></div>
+    <div class="emptyst" id="empty" hidden><h2>Әзірге нәтиже жоқ</h2><p>Оқушылар тестті аяқтағанда нәтижелері осында өздігінен шығады.</p></div>
     <div class="scroll" id="tablewrap" hidden><table class="stack rt"><thead><tr><th>№</th><th>Аты-жөні</th><th>Сынып</th><th>Күйі</th><th>Балл</th><th>%</th><th>Баға</th><th>Бұзушылық</th><th>Уақыт</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
   </div></section>
   <section class="band soft" id="stats" hidden></section>`;
@@ -674,17 +668,15 @@ function resText(){
    `Тексеру коды: ${makeCode()}`].join('\n');
 }
 function rPending(){
+  const log=S.viol.length?`<ul class="log">${S.viol.map(x=>`<li><span>${hm(x.t)}</span><span>${VT[x.type]||x.type}</span><em>−${PEN}</em></li>`).join('')}</ul>`:'<p>Бұзушылық тіркелген жоқ.</p>';
   $('app').innerHTML=`
   <section class="hero res band"><div class="in">
-    <div><p class="sub" style="margin:0 0 6px">Тест аяқталды</p><div class="big" style="font-size:clamp(34px,6vw,52px)">Балл есептелуде</div>
-      <p class="sub">${esc(WHY[S.why]||'')} · жауаптарыңыз серверде тексеріледі. Бетті жаппаңыз.</p></div>
+    <div style="grid-column:1/-1"><p class="sub" style="margin:0 0 6px">Тест аяқталды</p><div class="big" style="font-size:clamp(34px,6vw,52px)">Балл есептелуде</div>
+      <p class="sub">${esc(WHY[S.why]||'')} · жауаптарыңыз серверде тексеріледі. Бетті жаппаңыз.</p>
+      <p class="sub" id="snd" role="status"></p>
+      <div class="acts"><button class="btn white" id="resend" data-act="resend" hidden>Қайта жіберу</button></div></div>
   </div></section>
-  <section class="band"><div class="in grid2">
-    <div class="send card"><h2 id="sh">Нәтиже жіберілуде</h2><p id="snd" class="snd"></p><p id="sp"></p>
-      <textarea id="rtx" readonly aria-label="Мұғалімге жіберілетін мәтін">${esc(resText())}</textarea>
-      <div class="acts"><button class="btn" id="resend" data-act="resend" hidden>Қайта жіберу</button><button class="btn ghost" data-act="copyres">Нәтижені көшіру</button></div></div>
-    <div><h2 class="h">Бұзушылықтар журналы</h2>${S.viol.length?`<ul class="log">${S.viol.map(x=>`<li><span>${hm(x.t)}</span><span>${VT[x.type]||x.type}</span><em>−${PEN}</em></li>`).join('')}</ul>`:'<p>Бұзушылық тіркелген жоқ.</p>'}</div>
-  </div></section>`;
+  <section class="band"><div class="in"><h2 class="h">Бұзушылықтар журналы</h2>${log}</div></section>`;
   refreshSend();
 }
 function rDone(){
@@ -697,20 +689,15 @@ function rDone(){
   $('app').innerHTML=`
   <section class="hero res band"><div class="in">
     <div><p class="sub" style="margin:0 0 6px">Қорытынды балл</p><div class="big">${fmt(r.fin)}<small> / ${TOTAL}</small></div>
-      <p class="sub">${pct}% · бағдарлы баға «${grade(pct)}» · ${WHY[r.why]||''} · ${dur} мин</p></div>
+      <p class="sub">${pct}% · бағдарлы баға «${grade(pct)}» · ${WHY[r.why]||''} · ${dur} мин</p>${S.sent?'<p class="sub" style="margin-top:6px">Нәтиже мұғалімге жіберілді.</p>':''}</div>
     <div class="calc"><div><b>${fmt(r.raw)}</b><span>жинаған балл</span></div><div class="neg"><b>−${fmt(r.pen)}</b><span>${S.viol.length} бұзушылық үшін</span></div><div><b>${fmt(r.fin)}</b><span>қорытынды</span></div></div>
   </div></section>
   <section class="band"><div class="in grid2">
-    <div class="send card"><h2 id="sh">Нәтиже жіберілуде</h2>
-      <p id="snd" class="snd"></p>
-      <p id="sp"></p>
-      <textarea id="rtx" readonly aria-label="Мұғалімге жіберілетін мәтін">${esc(resText())}</textarea>
-      <div class="acts"><button class="btn" id="resend" data-act="resend" hidden>Қайта жіберу</button><button class="btn ghost" data-act="copyres">Нәтижені көшіру</button><button class="btn ghost" data-act="teacher">Мұғалім: жаңа оқушы</button></div>
-      <p class="note">Кодты өзгертсеңіз, мұғалім беті оны қабылдамайды.</p></div>
     <div><h2 class="h">Тапсырмалар бойынша</h2><div class="qg tk">${tg}</div>
-      <h2 class="h" style="margin-top:28px">Критерийлер бойынша</h2>${cb}
-      <h2 class="h" style="margin-top:28px">Бұзушылықтар журналы</h2>${log}
-      <p class="note">Дұрыс жауаптар басқа оқушылар үшін жасырын.</p></div>
+      <h2 class="h" style="margin-top:28px">Бұзушылықтар журналы</h2>${log}</div>
+    <div><h2 class="h">Критерийлер бойынша</h2>${cb}
+      <p class="note">Дұрыс жауаптар басқа оқушылар үшін жасырын.</p>
+      <div class="acts"><button class="btn ghost" data-act="teacher">Мұғалім: жаңа оқушы</button></div></div>
   </div></section>`;
   refreshSend();
 }
