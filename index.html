@@ -222,6 +222,9 @@ body.lock,body.lock *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 .send h2{font-size:24px;margin-bottom:10px}
 #rtx{width:100%;height:190px;font:14px/1.45 Inter,sans-serif;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;margin-top:6px}
 .impcard .err{color:#ffe1da}.impcard input{width:100%}
+input[type=text],input[type=password]{color:var(--ink)}
+.impcard input[type=text],.impcard input[type=password]{background:#fff;color:#0f1631;caret-color:#0f1631;border-color:#fff}
+.impcard .pw{display:flex;gap:8px;align-items:stretch}.impcard .pw input{flex:1;width:auto}.impcard .pw .btn{flex:none;min-height:48px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -475,7 +478,7 @@ function stopT(){clearInterval(tPoll);tPoll=0}
 function rTeacher(){
   document.body.classList.remove('lock');hdr();
   if(!tPass()){stopT();$('app').innerHTML=`<section class="hero band"><div class="in tin"><div><h1>Мұғалім беті</h1><p class="sub">Информатика · 9 сынып · БЖБ №2. Оқушылардың нәтижелері серверде сақталады: оларды көру үшін мұғалімнің құпиясөзін енгізіңіз.</p></div>
-    <form id="lf" class="impcard"><label for="tpw"><b>Құпиясөз</b></label><input type="password" id="tpw" autocomplete="current-password" required><div class="err" id="le" role="alert"></div><div class="acts"><button class="btn white" type="submit">Кіру</button></div><p class="note">Құпиясөз тек осы браузер терезесі ашық тұрғанда есте сақталады.</p></form></div></section>`;setTimeout(()=>$('tpw')?.focus(),40);return}
+    <form id="lf" class="impcard"><label for="tpw"><b>Құпиясөз</b></label><div class="pw"><input type="password" id="tpw" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><button type="button" class="btn white" data-act="showpw" aria-pressed="false">Көрсету</button></div><div class="err" id="le" role="alert"></div><div class="acts"><button class="btn white" type="submit">Кіру</button></div><p class="note">Құпиясөз тек осы браузер терезесі ашық тұрғанда есте сақталады.</p></form></div></section>`;setTimeout(()=>$('tpw')?.focus(),40);return}
   $('app').innerHTML=`
   <section class="hero band"><div class="in tin">
     <div><h1>Нәтижелер кестесі</h1><p class="sub">Информатика · 9 сынып · БЖБ №2: есептеу жүйелерінің логикалық және ықтималдық принциптері. ${T.length} тапсырма, ${TOTAL} балл.</p>
@@ -740,11 +743,11 @@ document.addEventListener('submit',e=>{
     fsWanted=true;try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(err){}
     render();push();
   }else if(e.target.id==='lf'){e.preventDefault();
-    const pw=$('tpw').value,btn=e.target.querySelector('button');if(!pw)return;btn.disabled=true;$('le').textContent='Тексерілуде…';
+    const pw=$('tpw').value.trim(),btn=e.target.querySelector('button[type=submit]');if(!pw)return;btn.disabled=true;$('le').textContent='Тексерілуде…';
     rpc('bjb_t_list',{p_pass:pw}).then(j=>{setPass(pw);rows=(Array.isArray(j)?j:[]).map(d=>norm(String(d.id),d));tState='ok';render()})
       .catch(err=>{btn.disabled=false;$('le').textContent=err.code==='28P01'?'Құпиясөз қате.':'Серверге қосылу мүмкін болмады. Интернетті тексеріңіз.'});
   }else if(e.target.id==='cpf'){e.preventDefault();
-    const a=$('np1').value,b2=$('np2').value;
+    const a=$('np1').value.trim(),b2=$('np2').value.trim();
     if(a.length<8){$('cpe').textContent='Кемінде 8 таңба болсын.';return}
     if(a!==b2){$('cpe').textContent='Екі өріс сәйкес емес.';return}
     rpc('bjb_t_passwd',{p_pass:tPass(),p_new:a}).then(()=>{setPass(a);closeOv();toast('Құпиясөз өзгертілді')}).catch(()=>{$('cpe').textContent='Өзгерту мүмкін болмады.'});
@@ -770,6 +773,7 @@ document.addEventListener('click',e=>{
   else if(act==='topen')openTeacher();
   else if(act==='tclose')closeTeacher();
   else if(act==='import')tImport();
+  else if(act==='showpw'){const i=$('tpw');if(!i)return;const on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Жасыру':'Көрсету';b.setAttribute('aria-pressed',String(on));i.focus()}
   else if(act==='resend'){tries=0;sendErr=false;refreshSend();push()}
   else if(act==='trefresh'){loadT();toast('Жаңартылуда…')}
   else if(act==='tout'){setPass('');stopT();rows=[];render()}
