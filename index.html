@@ -242,6 +242,8 @@ const SB_URL='https://kwnofevglzcfqrcjigcg.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3bm9mZXZnbHpjZnFyY2ppZ2NnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMDQyMDUsImV4cCI6MjExMjg4MDIwNX0.SblCBVYkF7oeAHVUbZyBb9fr5ZvTKfSSm-l5v9USra4';
 const SALT='k3Q9xvT7',PIN='9090';
 const TP='bjb2-tpass';
+const RUB_HI=0.8, RUB_MID=0.4; // рубрика: мақсат бойынша балл үлесі ≥80% — Жоғары, ≥40% — Орта, одан төмен — Төмен
+const BJB_TITLE='БЖБ №2 · Информатика · 9 сынып', BJB_TOPIC='Есептеу жүйелерінің логикалық және ықтималдық принциптері';
 
 const fmt=n=>String(Math.round(n*100)/100).replace('.',',');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -283,6 +285,13 @@ const CR=[
  {id:'c5',code:'9.3.3.1',name:'ЖИ-дің ықтималдық сипаты',full:'Жасанды интеллект жүйелеріндегі жіктеу, болжау және генерация жұмысының ықтималдық сипатын түсіндіру'}
 ];
 const LV={k:'Білу және түсіну',a:'Қолдану',h:'Жоғары деңгей дағдылары'};
+const RUB={ // рубрика дескрипторлары: [Төмен, Орта, Жоғары]
+ c1:["Логикалық амалдарды ажыратуда және күрделі пікірдің ақиқаттығын анықтауда қиналады.", "Логикалық амалдарды ажыратады, бірақ күрделі пікірдің ақиқаттығын анықтауда қателіктер жібереді.", "Логикалық амалдарды (конъюнкция, дизъюнкция, инверсия, XOR, импликация, эквиваленттілік) қолданып, күрделі пікірлердің ақиқаттығын дұрыс анықтайды."],
+ c2:["Ақиқат кестесінің жолдар санын анықтауда және кестені толтыруда қиналады.", "Ақиқат кестесін тұрғызады, бірақ аралық немесе қорытынды бағанды толтыруда қателіктер жібереді.", "Берілген логикалық өрнекке ақиқат кестесін толық әрі дұрыс тұрғызады."],
+ c3:["Логикалық элементтерді (ЖӘНЕ, НЕМЕСЕ, ЕМЕС, XOR) шартты белгілері бойынша тануда қиналады.", "Логикалық элементтерді таниды, бірақ олардың жұмыс принципін өмірлік жағдайда қолдануда қателеседі.", "Логикалық элементтерді таниды және олардың жұмыс принципін дұрыс түсіндіреді."],
+ c4:["Логикалық сызбаны өрнекке және өрнекті сызбаға түрлендіруде қиналады.", "Сызбаны өрнекке түрлендіреді, бірақ шығыс мәнін есептеуде немесе өмірлік жағдайды сызбаға түрлендіруде қателеседі.", "Логикалық өрнекті сызбаға және керісінше дұрыс түрлендіреді, сызбаның шығыс мәнін есептейді."],
+ c5:["ЖИ есептерін (жіктеу, болжау, генерация) ажыратуда және олардың ықтималдық сипатын түсіндіруде қиналады.", "ЖИ есептерінің түрлерін ажыратады, бірақ нәтиженің ықтималдық сипатын түсіндіруде қателіктер жібереді.", "ЖИ жүйелеріндегі жіктеу, болжау және генерация нәтижелерінің ықтималдық сипатын дұрыс түсіндіреді."]
+};
 
 const T=[
 {title:'Логикалық амалдар',parts:[
@@ -450,6 +459,7 @@ function readCode(b,sig){
 let tState='load',tPoll=0,tBusy=false,rows=[],tSort='name';
 const tPass=()=>{try{return sessionStorage.getItem(TP)||''}catch(e){return ''}};
 const setPass=v=>{try{v?sessionStorage.setItem(TP,v):sessionStorage.removeItem(TP)}catch(e){}};
+const ncls=v=>{const t=String(v||'').trim(),k=t.replace(/[\s\-–—.«»"'()]+/g,'').toUpperCase(),m=k.match(/^(\d{1,2})([А-ЯӘҒҚҢӨҰҮҺІA-Z])$/);return m?`${m[1]} «${m[2]}»`:(t||'—')};
 function norm(id,d){
   d=d&&typeof d==='object'?d:{};const r=d.res&&typeof d.res==='object'?d.res:{};
   const done=d.stage==='done'&&Array.isArray(r.per)&&r.per.length===P.length;
@@ -459,7 +469,7 @@ function norm(id,d){
   const ans=d.ans&&typeof d.ans==='object'?d.ans:{};
   const prog=T.filter((t,ti)=>PT(ti).every(p=>ansDone(p,ans)===2)).length;
   const lost=!done&&!!t0&&Date.now()>t0+TIME_MIN*60000+60000;
-  return {id,src:d.src==='code'?'code':'auto',name:String(d.name||'—'),cls:String(d.cls||'—'),done,lost,t0,at:Number(r.at)||0,why:String(r.why||''),per,viol,raw,pen,fin,pct:Math.round(fin/TOTAL*100),prog};
+  return {id,src:d.src==='code'?'code':'auto',name:String(d.name||'—'),cls:ncls(d.cls),done,lost,t0,at:Number(r.at)||0,why:String(r.why||''),per,viol,raw,pen,fin,pct:Math.round(fin/TOTAL*100),prog};
 }
 async function loadT(quiet){
   const pw=tPass();if(!pw||tBusy)return;tBusy=true;
@@ -485,7 +495,7 @@ function rTeacher(){
       <label>Сынып<select id="tcls"><option value="">Барлық сынып</option></select></label>
       <label>Іздеу<input type="text" id="tq" placeholder="Аты-жөні бойынша"></label>
       <label>Сұрыптау<select id="tsort"><option value="name">Аты-жөні бойынша</option><option value="score">Балл бойынша</option><option value="time">Соңғы тапсырғандар</option><option value="cls">Сынып бойынша</option></select></label>
-      <button class="btn" data-act="tcopy">Excel-ге көшіру</button><button class="btn ghost" data-act="trefresh">Жаңарту</button><button class="btn ghost" id="delvis" data-act="delvis">Көрсетілгендерді өшіру</button><button class="btn ghost" data-act="tpass">Құпиясөзді өзгерту</button>
+      <button class="btn" data-act="tcopy">Excel-ге көшіру</button><button class="btn" data-act="trub">Рубрика (Excel)</button><button class="btn ghost" data-act="trefresh">Жаңарту</button><button class="btn ghost" id="delvis" data-act="delvis">Көрсетілгендерді өшіру</button><button class="btn ghost" data-act="tpass">Құпиясөзді өзгерту</button>
     </div>
     <p class="note" id="tmsg"></p>
     <div class="emptyst" id="empty" hidden><h2>Әзірге нәтиже жоқ</h2><p>Оқушылар тестті аяқтағанда нәтижелері осында өздігінен шығады.</p></div>
@@ -531,6 +541,201 @@ function tDetail(id){
   ov(`<h3>${esc(x.name)}</h3><p>${esc(x.cls)} · ${x.done?`<b>${fmt(x.fin)} / ${TOTAL}</b> (${x.pct}%, «${grade(x.pct)}») · жинаған ${fmt(x.raw)}, айып −${fmt(x.pen)}<br>${esc(WHY[x.why]||'')} · ${x.src==='code'?'кодпен қосылған':'автоматты түрде жіберілген'} · аяқталды ${dt(x.at)}`:`жазып жатыр: ${x.prog} / ${T.length} тапсырма · басталды ${dt(x.t0)}`}</p>
     ${x.done?`<div class="qg tk">${tg}</div><div style="margin-top:14px">${cb}</div>`:''}<h3 style="font-size:20px;margin-top:18px">Бұзушылықтар</h3>${lg}
     <div class="acts"><button class="btn" data-act="close">Жабу</button></div>`,'wide');
+}
+/* ===== Рубрика (Excel) ===== */
+let xjs=null;
+const loadXJS=()=>xjs||(xjs=new Promise((ok,no)=>{if(window.ExcelJS)return ok(window.ExcelJS);const s=document.createElement('script');s.src='vendor/exceljs.bare.min.js';s.onload=()=>window.ExcelJS?ok(window.ExcelJS):no(new Error('ExcelJS'));s.onerror=()=>{xjs=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}));
+const XC=n=>{let s='';n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}; // 0 -> A
+const niceName=n=>String(n).trim().replace(/\s+/g,' ').split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+const VS={leave:'Тест бетінен шығу',copy:'Көшіру/қою әрекеті',keys:'Тыйым салынған пернелер',print:'Экран суретін түсіру',reload:'Бетті жаңарту'};
+async function buildRubric(list){
+  const EX=await loadXJS(),wb=new EX.Workbook();wb.creator='БЖБ мұғалім беті';wb.created=new Date();
+  wb.calcProperties={fullCalcOnLoad:true};
+  const A='Arial',argb=c=>({argb:'FF'+c}),side={style:'thin',color:argb('B8C0D9')},BOX={top:side,left:side,bottom:side,right:side};
+  const font=(o={})=>({name:A,size:o.size||10,bold:!!o.b,color:argb(o.c||'000000')});
+  const solid=c=>({type:'pattern',pattern:'solid',fgColor:argb(c)});
+  const AL={c:{horizontal:'center',vertical:'middle',wrapText:true},l:{horizontal:'left',vertical:'middle',wrapText:true},t:{horizontal:'left',vertical:'top',wrapText:true},r:{horizontal:'right',vertical:'middle',wrapText:true},n:{horizontal:'left',vertical:'middle'}};
+  const NUM='0.0#;-0.0#;0',r2=x=>Math.round(x*100)/100;
+  const ST={norm:font(),bold:font({b:1}),head:font({b:1,c:'FFFFFF'}),title:font({size:15,b:1,c:'14287A'}),sub:font({c:'555F7A'}),small:font({size:8,c:'6B7390'}),input:font({c:'0000FF'}),link:font({c:'008000'})};
+  const F={head:solid('1C42D6'),deep:solid('14287A'),soft:solid('EEF2FD'),max:solid('F4F5F9'),yel:solid('FFF7CC')};
+  const put=(ws,ref,v,o={})=>{const c=ws.getCell(ref);c.value=v;c.font=o.font||ST.norm;c.alignment=AL[o.al||'l'];if(o.fill)c.fill=o.fill;if(o.border!==false)c.border=BOX;if(o.fmt)c.numFmt=o.fmt;return c};
+  const fx=(f,result)=>({formula:f,result});
+  const box=(ws,rng,v,o={})=>{const [a,b]=rng.split(':');const m=/([A-Z]+)(\d+)/,pa=a.match(m),pb=b.match(m);
+    for(let r=+pa[2];r<=+pb[2];r++)for(let c=ws.getColumn(pa[1]).number;c<=ws.getColumn(pb[1]).number;c++){const x=ws.getCell(r,c);x.border=BOX;if(o.fill)x.fill=o.fill}
+    ws.mergeCells(rng);return put(ws,a,v,o)};
+  const cf=(ws,ref,formula,color,bold)=>ws.addConditionalFormatting({ref,rules:[{type:'expression',formulae:[formula],style:Object.assign({fill:{type:'pattern',pattern:'solid',bgColor:argb(color)}},bold?{font:{bold:true}}:{})}]});
+  const GREEN='DDF3E4',AMBER='FFF1C9',RED='FDE2DC';
+  const NP=P.length,NC=CR.length,lvOf=(pct)=>pct>=RUB_HI?'Жоғары':pct>=RUB_MID?'Орта':'Төмен';
+  const crMax=CR.map(c=>P.reduce((s,p)=>s+(p.c===c.id?p.pts:0),0));
+  const local=ms=>{const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*60000)};
+  const L=list.map(x=>{const cr=CR.map(c=>r2(P.reduce((s,p,i)=>s+(p.c===c.id?x.per[i]:0),0)));const raw=r2(x.per.reduce((a,b)=>a+b,0)),nv=x.viol.length,pen=Math.min(nv*PEN,TOTAL),fin=Math.max(0,r2(raw-pen)),pct=fin/TOTAL;
+    return {x,name:niceName(x.name),cls:x.cls,cr,raw,nv,pen,fin,pct,gr:pct>=.85?5:pct>=.65?4:pct>=.4?3:2,lv:cr.map((v,i)=>lvOf(crMax[i]?v/crMax[i]:0)),
+      min:x.t0&&x.at?Math.round((x.at-x.t0)/60000):null,vt:x.viol.map(v=>{const d=new Date(Number(v.t)||0);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} — ${VS[v.type]||v.type}`}).join('; ')||'Жоқ'}})
+    .sort((a,b)=>a.name.localeCompare(b.name,'kk'));
+
+  const CR0=20,P0=CR0+NC+3,PT=P0+NP+1;
+  const bP=(i,col)=>`Баптау!$${col}$${P0+1+i}`,bC=(i,col)=>`Баптау!$${col}$${CR0+1+i}`,TOT=`Баптау!$F$${PT}`;
+
+  /* --- Жиынтық --- */
+  const J=wb.addWorksheet('Жиынтық',{views:[{state:'frozen',xSplit:3,ySplit:6,showGridLines:false}]});
+  const cP=P.map((p,i)=>XC(3+i)),cC=CR.map((c,i)=>XC(3+NP+i));
+  const [cRaw,cV,cPen,cFin,cPct,cGr,cSt,cEn,cDur,cVt]=[...Array(10)].map((_,i)=>XC(3+NP+NC+i));
+  const R0=7,R1=R0+L.length-1,clsAll=[...new Set(L.map(s=>s.cls))].join(', ');
+  put(J,'A1',`${BJB_TITLE} · Нәтижелер жиынтығы`,{font:ST.title,border:false,al:'n'});
+  put(J,'A2',`${clsAll} · ${new Date().toLocaleDateString('kk-KZ')} · көк сандар — сервердегі нәтижелер; қалғаны формула`,{font:ST.sub,border:false,al:'n'});
+  const grp=(a,b,t)=>box(J,`${XC(a)}3:${XC(b)}3`,t,{font:ST.head,fill:F.deep,al:'c'});
+  grp(3,2+NP,'Тапсырмалар бойынша балл');grp(3+NP,2+NP+NC,'Оқу мақсаттары бойынша балл');grp(3+NP+NC,3+NP+NC+9,'Қорытынды');
+  put(J,'C4','Оқу мақсаты →',{font:ST.small,al:'r',border:false});
+  P.forEach((p,i)=>put(J,`${cP[i]}4`,fx(bP(i,'C'),CR.find(c=>c.id===p.c).code),{font:ST.small,fill:F.soft,al:'c'}));
+  CR.forEach((c,i)=>put(J,`${cC[i]}4`,fx(bC(i,'B'),c.name),{font:ST.small,fill:F.soft,al:'c'}));J.getRow(4).height=34;
+  ['№','Аты-жөні','Сынып',...P.map(p=>`${p.t+1}${p.l})`),...CR.map(c=>c.code),'Бастапқы балл','Бұзушылық саны','Айып','Қорытынды балл','Пайыз','Бағдарлы баға','Басталды','Аяқталды','Уақыт, мин','Бұзушылықтар']
+    .forEach((h,j)=>put(J,`${XC(j)}5`,h,{font:ST.head,fill:F.head,al:'c'}));J.getRow(5).height=32;
+  put(J,'A6','',{fill:F.max});put(J,'B6','Ең жоғары балл',{font:ST.bold,fill:F.max});put(J,'C6','',{fill:F.max});
+  P.forEach((p,i)=>put(J,`${cP[i]}6`,fx(bP(i,'F'),p.pts),{font:ST.bold,fill:F.max,al:'c',fmt:NUM}));
+  CR.forEach((c,i)=>put(J,`${cC[i]}6`,fx(bC(i,'C'),crMax[i]),{font:ST.bold,fill:F.max,al:'c',fmt:NUM}));
+  put(J,`${cRaw}6`,fx(TOT,TOTAL),{font:ST.bold,fill:F.max,al:'c',fmt:NUM});put(J,`${cFin}6`,fx(TOT,TOTAL),{font:ST.bold,fill:F.max,al:'c',fmt:NUM});
+  [cV,cPen,cPct,cGr,cSt,cEn,cDur,cVt].forEach(c=>put(J,`${c}6`,'',{fill:F.max}));
+  L.forEach((s,k)=>{const row=R0+k;s.row=row;
+    put(J,`A${row}`,k+1,{al:'c'});put(J,`B${row}`,s.name,{font:ST.bold});put(J,`C${row}`,s.cls,{al:'c'});
+    P.forEach((p,i)=>put(J,`${cP[i]}${row}`,s.x.per[i],{font:ST.input,al:'c',fmt:NUM}));
+    CR.forEach((c,i)=>put(J,`${cC[i]}${row}`,fx(`SUMIF($${cP[0]}$4:$${cP[NP-1]}$4,${cC[i]}$5,$${cP[0]}${row}:$${cP[NP-1]}${row})`,s.cr[i]),{al:'c',fmt:NUM}));
+    put(J,`${cRaw}${row}`,fx(`SUM(${cP[0]}${row}:${cP[NP-1]}${row})`,s.raw),{font:ST.bold,al:'c',fmt:NUM});
+    put(J,`${cV}${row}`,s.nv,{font:ST.input,al:'c'});
+    put(J,`${cPen}${row}`,fx(`MIN(${cV}${row}*Баптау!$B$16,Баптау!$B$17)`,s.pen),{al:'c',fmt:NUM});
+    put(J,`${cFin}${row}`,fx(`MAX(0,${cRaw}${row}-${cPen}${row})`,s.fin),{font:ST.bold,al:'c',fmt:NUM});
+    put(J,`${cPct}${row}`,fx(`${cFin}${row}/${TOT}`,s.pct),{al:'c',fmt:'0%'});
+    put(J,`${cGr}${row}`,fx(`IF(${cPct}${row}>=Баптау!$B$10,5,IF(${cPct}${row}>=Баптау!$B$11,4,IF(${cPct}${row}>=Баптау!$B$12,3,2)))`,s.gr),{font:ST.bold,al:'c',fmt:'"«"0"»"'});
+    put(J,`${cSt}${row}`,s.x.t0?local(s.x.t0):'',{font:ST.input,al:'c',fmt:'hh:mm'});
+    put(J,`${cEn}${row}`,s.x.at?local(s.x.at):'',{font:ST.input,al:'c',fmt:'hh:mm'});
+    put(J,`${cDur}${row}`,s.min==null?'':fx(`ROUND((${cEn}${row}-${cSt}${row})*1440,0)`,s.min),{al:'c',fmt:'0'});
+    put(J,`${cVt}${row}`,s.vt,{font:ST.input});
+  });
+  const RA=R1+1,RS=R1+2,avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+  [[RA,'Орташа балл'],[RS,'Орындау үлесі']].forEach(([r,t])=>{put(J,`A${r}`,'',{fill:F.soft});put(J,`B${r}`,t,{font:ST.bold,fill:F.soft});put(J,`C${r}`,'',{fill:F.soft})});
+  const colVals={};P.forEach((p,i)=>colVals[cP[i]]=[L.map(s=>s.x.per[i]),p.pts]);CR.forEach((c,i)=>colVals[cC[i]]=[L.map(s=>s.cr[i]),crMax[i]]);
+  colVals[cRaw]=[L.map(s=>s.raw),TOTAL];colVals[cFin]=[L.map(s=>s.fin),TOTAL];colVals[cPen]=[L.map(s=>s.pen),0];
+  Object.entries(colVals).forEach(([col,[vals,mx]])=>{const a=avg(vals);
+    put(J,`${col}${RA}`,fx(`AVERAGE(${col}${R0}:${col}${R1})`,a),{font:ST.bold,fill:F.soft,al:'c',fmt:'0.0#'});
+    put(J,`${col}${RS}`,col===cPen?'':fx(`IF(${col}$6=0,0,${col}${RA}/${col}$6)`,mx?a/mx:0),{font:ST.bold,fill:F.soft,al:'c',fmt:'0%'})});
+  put(J,`${cV}${RA}`,fx(`SUM(${cV}${R0}:${cV}${R1})`,L.reduce((s,x)=>s+x.nv,0)),{font:ST.bold,fill:F.soft,al:'c'});put(J,`${cV}${RS}`,'барлығы',{font:ST.small,fill:F.soft,al:'c'});
+  put(J,`${cPct}${RA}`,fx(`AVERAGE(${cPct}${R0}:${cPct}${R1})`,avg(L.map(s=>s.pct))),{font:ST.bold,fill:F.soft,al:'c',fmt:'0%'});put(J,`${cPct}${RS}`,'',{fill:F.soft});
+  put(J,`${cGr}${RA}`,fx(`AVERAGE(${cGr}${R0}:${cGr}${R1})`,avg(L.map(s=>s.gr))),{font:ST.bold,fill:F.soft,al:'c',fmt:'0.0'});put(J,`${cGr}${RS}`,'',{fill:F.soft});
+  const mins=L.filter(s=>s.min!=null).map(s=>s.min);
+  put(J,`${cDur}${RA}`,mins.length?fx(`AVERAGE(${cDur}${R0}:${cDur}${R1})`,avg(mins)):'',{font:ST.bold,fill:F.soft,al:'c',fmt:'0'});put(J,`${cDur}${RS}`,'',{fill:F.soft});
+  [cSt,cEn,cVt].forEach(c=>{put(J,`${c}${RA}`,'',{fill:F.soft});put(J,`${c}${RS}`,'',{fill:F.soft})});
+  const G0=RS+2;put(J,`B${G0}`,'Бағалар бөлінісі',{font:ST.head,fill:F.head});put(J,`C${G0}`,'Оқушы',{font:ST.head,fill:F.head,al:'c'});put(J,`D${G0}`,'Үлесі',{font:ST.head,fill:F.head,al:'c'});
+  [5,4,3,2].forEach((g,i)=>{const n=L.filter(s=>s.gr===g).length,r=G0+1+i;put(J,`B${r}`,`«${g}»`,{font:ST.bold,al:'c'});
+    put(J,`C${r}`,fx(`COUNTIF($${cGr}$${R0}:$${cGr}$${R1},${g})`,n),{al:'c'});put(J,`D${r}`,fx(`C${r}/COUNT($${cGr}$${R0}:$${cGr}$${R1})`,n/L.length),{al:'c',fmt:'0%'})});
+  put(J,`B${G0+5}`,'Барлығы',{font:ST.bold,al:'c'});put(J,`C${G0+5}`,fx(`SUM(C${G0+1}:C${G0+4})`,L.length),{font:ST.bold,al:'c'});put(J,`D${G0+5}`,fx(`SUM(D${G0+1}:D${G0+4})`,1),{font:ST.bold,al:'c',fmt:'0%'});
+  const NOTE=G0+7;J.mergeCells(`B${NOTE}:${cC[NC-1]}${NOTE+1}`);
+  put(J,`B${NOTE}`,'Ескерту: аты-жөндердің бас әріптері түзетілді. Уақыт — осы компьютердің уақыты. Деңгей мен баға шектері, рубрика мәтіндері — «Баптау» парағында.',{font:ST.sub,al:'t',border:false});
+  J.getColumn(1).width=4;J.getColumn(2).width=24;J.getColumn(3).width=8;cP.forEach(c=>J.getColumn(c).width=6.2);cC.forEach(c=>J.getColumn(c).width=10.5);
+  [[cRaw,10],[cV,10],[cPen,7],[cFin,10],[cPct,8],[cGr,9],[cSt,9],[cEn,9],[cDur,8],[cVt,34]].forEach(([c,w])=>J.getColumn(c).width=w);
+  cP.forEach(col=>{const ref=`${col}${R0}:${col}${R1}`;cf(J,ref,`${col}${R0}=${col}$6`,GREEN);cf(J,ref,`${col}${R0}=0`,RED);cf(J,ref,`AND(${col}${R0}>0,${col}${R0}<${col}$6)`,AMBER)});
+  J.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'3:6'};
+
+  /* --- әр оқушының рубрикасы --- */
+  L.forEach((s,k)=>{const row=s.row,nm=s.name.replace(/[\[\]:*?\/\\']/g,'').split(' ');
+    const W=wb.addWorksheet(`${String(k+1).padStart(2,'0')} ${nm[0]||'Оқушы'}${nm[1]?' '+nm[1][0]+'.':''}`.slice(0,31),{views:[{showGridLines:false}]});
+    [8,12,27,27,27,9,10].forEach((w,i)=>W.getColumn(i+1).width=w);
+    const jr=c=>`Жиынтық!${c}${row}`;
+    box(W,'A1:G1','ЖИЫНТЫҚ БАҒАЛАУ РУБРИКАСЫ',{font:font({size:15,b:1,c:'FFFFFF'}),fill:F.deep,al:'c'});W.getRow(1).height=28;
+    W.mergeCells('A2:G2');put(W,'A2',BJB_TITLE,{font:font({size:11,b:1,c:'14287A'}),al:'c',border:false});
+    W.mergeCells('A3:G3');put(W,'A3',`Бөлім: ${BJB_TOPIC}`,{font:ST.sub,al:'c',border:false});
+    put(W,'A5','Оқушы:',{font:ST.bold});box(W,'B5:D5',fx(jr('B'),s.name),{font:font({size:11,b:1})});
+    put(W,'E5','Сынып:',{font:ST.bold,al:'r'});box(W,'F5:G5',fx(jr('C'),s.cls),{font:ST.bold,al:'c'});
+    put(W,'A6','Күні:',{font:ST.bold});box(W,'B6:D6',s.x.t0?fx(jr(cSt),local(s.x.t0)):'',{fmt:'dd.mm.yyyy'});
+    put(W,'E6','Ұзақтығы:',{font:ST.bold,al:'r'});box(W,'F6:G6',s.min==null?'':fx(`${jr(cDur)}&" мин"`,`${s.min} мин`),{al:'c'});
+    box(W,'A8:G8','1. Тапсырмалар бойынша нәтиже',{font:ST.head,fill:F.head});
+    [['A','№'],['B','Оқу мақсаты'],['E','Ойлау деңгейі'],['F','Макс. балл'],['G','Алған балл']].forEach(([c,h])=>put(W,`${c}9`,h,{font:ST.bold,fill:F.soft,al:'c'}));
+    box(W,'C9:D9','Дескриптор',{font:ST.bold,fill:F.soft,al:'c'});
+    const T0=10;P.forEach((p,i)=>{const r=T0+i;
+      put(W,`A${r}`,fx(bP(i,'A'),`${p.t+1}${p.l})`),{font:ST.bold,al:'c'});put(W,`B${r}`,fx(bP(i,'C'),CR.find(c=>c.id===p.c).code),{al:'c'});
+      box(W,`C${r}:D${r}`,fx(bP(i,'D'),p.d),{font:font({size:9})});put(W,`E${r}`,fx(bP(i,'E'),LV[p.lv]),{font:font({size:9}),al:'c'});
+      put(W,`F${r}`,fx(bP(i,'F'),p.pts),{al:'c',fmt:NUM});put(W,`G${r}`,fx(jr(cP[i]),s.x.per[i]),{font:ST.link,al:'c',fmt:NUM});W.getRow(r).height=27});
+    const TE=T0+NP-1,TS=TE+1,gref=`G${T0}:G${TE}`;
+    cf(W,gref,`G${T0}=F${T0}`,GREEN);cf(W,gref,`G${T0}=0`,RED);cf(W,gref,`AND(G${T0}>0,G${T0}<F${T0})`,AMBER);
+    box(W,`A${TS}:E${TS}`,'Барлығы',{font:ST.bold,fill:F.soft,al:'r'});
+    put(W,`F${TS}`,fx(`SUM(F${T0}:F${TE})`,TOTAL),{font:ST.bold,fill:F.soft,al:'c',fmt:NUM});put(W,`G${TS}`,fx(`SUM(G${T0}:G${TE})`,s.raw),{font:ST.bold,fill:F.soft,al:'c',fmt:NUM});
+    const R2=TS+2;box(W,`A${R2}:G${R2}`,'2. Оқу мақсаттары бойынша рубрика (ата-анаға ақпарат)',{font:ST.head,fill:F.head});
+    box(W,`A${R2+1}:B${R2+1}`,'Оқу мақсаты',{font:ST.bold,fill:F.soft,al:'c'});
+    [['C','Төмен'],['D','Орта'],['E','Жоғары'],['F','Балл'],['G','Деңгейі']].forEach(([c,h])=>put(W,`${c}${R2+1}`,h,{font:ST.bold,fill:F.soft,al:'c'}));
+    const C0=R2+2;CR.forEach((c,i)=>{const r=C0+i,rb=RUB[c.id]||['','',''];
+      box(W,`A${r}:B${r}`,fx(`${bC(i,'A')}&CHAR(10)&${bC(i,'B')}&CHAR(10)&"(макс. "&${bC(i,'C')}&" балл)"`,`${c.code}\n${c.name}\n(макс. ${crMax[i]} балл)`),{font:font({size:9,b:1})});
+      [['C','Төмен','E',0],['D','Орта','F',1],['E','Жоғары','G',2]].forEach(([col,lvl,src,k2])=>put(W,`${col}${r}`,fx(`IF($G${r}="${lvl}","✔ ","")&${bC(i,src)}`,(s.lv[i]===lvl?'✔ ':'')+rb[k2]),{font:font({size:8.5}),al:'t'}));
+      put(W,`F${r}`,fx(jr(cC[i]),s.cr[i]),{font:ST.link,al:'c',fmt:NUM});
+      put(W,`G${r}`,fx(`IF(F${r}/${bC(i,'C')}>=Баптау!$B$5,"Жоғары",IF(F${r}/${bC(i,'C')}>=Баптау!$B$6,"Орта","Төмен"))`,s.lv[i]),{font:ST.bold,al:'c'});W.getRow(r).height=66});
+    const CE=C0+NC-1;
+    [['C','Төмен',RED],['D','Орта',AMBER],['E','Жоғары',GREEN]].forEach(([col,lvl,colr])=>cf(W,`${col}${C0}:${col}${CE}`,`$G${C0}="${lvl}"`,colr,true));
+    [['Төмен',RED],['Орта',AMBER],['Жоғары',GREEN]].forEach(([lvl,colr])=>cf(W,`G${C0}:G${CE}`,`$G${C0}="${lvl}"`,colr));
+    const R3=CE+2;box(W,`A${R3}:G${R3}`,'3. Қорытынды',{font:ST.head,fill:F.head});
+    const big=font({size:11,b:1,c:'14287A'});
+    [['Бастапқы балл',fx(jr(cRaw),s.raw),NUM,fx(`"балл ("&${TOT}&" балдан)"`,`балл (${TOTAL} балдан)`),ST.link],
+     ['Бұзушылық саны',fx(jr(cV),s.nv),'0',fx(jr(cVt),s.vt),ST.link],
+     ['Айып',fx(jr(cPen),s.pen),NUM,fx(`"бір бұзушылыққа −"&Баптау!$B$16&" балл"`,`бір бұзушылыққа −${PEN} балл`),ST.link],
+     ['Қорытынды балл',fx(jr(cFin),s.fin),NUM,fx(`"балл ("&${TOT}&" балдан)"`,`балл (${TOTAL} балдан)`),big],
+     ['Пайыз',fx(jr(cPct),s.pct),'0%',null,ST.link],
+     ['Бағдарлы баға',fx(jr(cGr),s.gr),'"«"0"»"',null,big]].forEach(([lab,v,fmt,note,fnt],i)=>{const r=R3+1+i;
+      box(W,`A${r}:C${r}`,lab,{font:ST.bold});put(W,`D${r}`,v,{font:fnt,al:'c',fmt});box(W,`E${r}:G${r}`,note,{font:font({size:9})})});
+    const RS3=R3+7,good=CR.filter((c,i)=>s.lv[i]==='Жоғары').map(c=>c.code).join(', ')||'—',
+      weak=CR.map((c,i)=>s.lv[i]!=='Жоғары'?`${c.code} (${s.lv[i]})`:'').filter(Boolean).join(', ')||'—';
+    const tj=(cond,txt)=>{const it=CR.map((c,i)=>`IF(G${C0+i}${cond},${txt(i)},"")`).join(',');return `IF(_xlfn.TEXTJOIN(", ",TRUE,${it})="","—",_xlfn.TEXTJOIN(", ",TRUE,${it}))`};
+    box(W,`A${RS3}:C${RS3}`,'Жақсы меңгерген оқу мақсаттары',{font:ST.bold});box(W,`D${RS3}:G${RS3}`,fx(tj('="Жоғары"',i=>bC(i,'A')),good));
+    box(W,`A${RS3+1}:C${RS3+1}`,'Жетілдіруді қажет ететін мақсаттар',{font:ST.bold});box(W,`D${RS3+1}:G${RS3+1}`,fx(tj('<>"Жоғары"',i=>`${bC(i,'A')}&" ("&G${C0+i}&")"`),weak));
+    W.getRow(RS3).height=20;W.getRow(RS3+1).height=30;
+    const RF=RS3+3;box(W,`A${RF}:G${RF}`,'Мұғалімнің кері байланысы:',{font:ST.bold,fill:F.soft});box(W,`A${RF+1}:G${RF+3}`,'',{al:'t'});
+    [1,2,3].forEach(d=>W.getRow(RF+d).height=20);
+    const RG=RF+5;W.mergeCells(`A${RG}:C${RG}`);W.mergeCells(`E${RG}:G${RG}`);
+    put(W,`A${RG}`,'Мұғалім: ______________________',{border:false});put(W,`E${RG}`,'Ата-ана: ______________________',{border:false});
+    W.pageSetup={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,printArea:`A1:G${RG}`,margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.3,footer:0.3}};
+  });
+  /* --- Баптау --- */
+  const S=wb.addWorksheet('Баптау',{views:[{showGridLines:false}]});
+  [12,30,16,40,34,34,34].forEach((w,i)=>S.getColumn(i+1).width=w);
+  put(S,'A1','Баптау, оқу мақсаттары және рубрика дескрипторлары',{font:ST.title,border:false,al:'n'});
+  put(S,'A2','Сары ұяшықтарды өзгертуге болады: барлық парақтағы деңгейлер мен бағалар қайта есептеледі.',{font:ST.sub,border:false,al:'n'});
+  const sec=(r,t)=>box(S,`A${r}:D${r}`,t,{font:ST.head,fill:F.head});
+  sec(4,'Деңгей шектері (оқу мақсаты бойынша жинаған балдың үлесі)');
+  put(S,'A5','Жоғары',{font:ST.bold});put(S,'B5',RUB_HI,{font:ST.input,fill:F.yel,al:'c',fmt:'0%'}).note='Мектептің өз шектері болса, осында өзгертіңіз.';put(S,'C5','');put(S,'D5','үлесі осы шектен жоғары немесе тең болса');
+  put(S,'A6','Орта',{font:ST.bold});put(S,'B6',RUB_MID,{font:ST.input,fill:F.yel,al:'c',fmt:'0%'});put(S,'C6','');put(S,'D6','«Жоғары» шегінен төмен, бірақ осы шектен жоғары немесе тең');
+  put(S,'A7','Төмен',{font:ST.bold});put(S,'B7','');put(S,'C7','');put(S,'D7','«Орта» шегінен төмен');
+  sec(9,'Бағдарлы баға шектері (қорытынды балдың пайызы)');
+  [[5,.85],[4,.65],[3,.4]].forEach(([g,v],i)=>{put(S,`A${10+i}`,`«${g}»`,{font:ST.bold,al:'c'});put(S,`B${10+i}`,v,{font:ST.input,fill:F.yel,al:'c',fmt:'0%'});put(S,`C${10+i}`,'');put(S,`D${10+i}`,'пайызы осы шектен жоғары немесе тең болса')});
+  put(S,'A13','«2»',{font:ST.bold,al:'c'});put(S,'B13','');put(S,'C13','');put(S,'D13','«3» шегінен төмен');
+  sec(15,'Айып');
+  put(S,'A16','Бір бұзушылыққа',{font:ST.bold});put(S,'B16',PEN,{font:ST.input,fill:F.yel,al:'c'});put(S,'C16','балл');put(S,'D16','тест бетіндегі ереже');
+  put(S,'A17','Ең көп айып',{font:ST.bold});put(S,'B17',TOTAL,{font:ST.input,fill:F.yel,al:'c'});put(S,'C17','балл');put(S,'D17','жалпы балдан аспайды');
+  put(S,`A${CR0-1}`,'Оқу мақсаттары және рубрика дескрипторлары',{font:ST.bold,border:false,al:'n'});
+  ['Код','Атауы','Макс. балл','Оқу мақсаты (толық мәтін)','Төмен','Орта','Жоғары'].forEach((h,j)=>put(S,`${XC(j)}${CR0}`,h,{font:ST.head,fill:F.head,al:'c'}));
+  CR.forEach((c,i)=>{const r=CR0+1+i,rb=RUB[c.id]||['','',''];
+    put(S,`A${r}`,c.code,{font:ST.bold,al:'c'});put(S,`B${r}`,c.name);
+    put(S,`C${r}`,fx(`SUMIF($C$${P0+1}:$C$${P0+NP},A${r},$F$${P0+1}:$F$${P0+NP})`,crMax[i]),{al:'c',fmt:NUM});
+    put(S,`D${r}`,c.full,{al:'t'});['E','F','G'].forEach((col,k)=>put(S,`${col}${r}`,rb[k],{fill:F.yel,al:'t'}));S.getRow(r).height=64});
+  put(S,`A${P0-1}`,'Тапсырмалар мен дескрипторлар',{font:ST.bold,border:false,al:'n'});
+  ['№','Тапсырма','Оқу мақсаты','Дескриптор','Ойлау деңгейі','Макс. балл'].forEach((h,j)=>put(S,`${XC(j)}${P0}`,h,{font:ST.head,fill:F.head,al:'c'}));
+  P.forEach((p,i)=>{const r=P0+1+i;put(S,`A${r}`,`${p.t+1}${p.l})`,{font:ST.bold,al:'c'});put(S,`B${r}`,`${p.t+1}. ${T[p.t].title}`);
+    put(S,`C${r}`,CR.find(c=>c.id===p.c).code,{al:'c'});put(S,`D${r}`,p.d,{al:'t'});put(S,`E${r}`,LV[p.lv],{al:'c'});put(S,`F${r}`,p.pts,{font:ST.input,al:'c',fmt:NUM});S.getRow(r).height=30});
+  put(S,`E${PT}`,'Барлығы',{font:ST.bold,al:'c'});put(S,`F${PT}`,fx(`SUM(F${P0+1}:F${P0+NP})`,TOTAL),{font:ST.bold,al:'c',fmt:NUM});
+  S.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
+  wb.views=[{activeTab:0}];
+  return {wb,n:L.length,cls:clsAll};
+}
+async function tRub(btn){
+  const list=tList().filter(x=>x.done);
+  if(!list.length){toast('Кестеде аяқталған нәтиже жоқ');return}
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Дайындалуда…';
+  try{
+    const {wb,n}=await buildRubric(list);
+    const buf=await wb.xlsx.writeBuffer();
+    const c=$('tcls').value,d=new Date(),ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const TR={А:'A',Ә:'A',Б:'B',В:'V',Г:'G',Ғ:'G',Д:'D',Е:'E',Ё:'E',Ж:'Zh',З:'Z',И:'I',Й:'I',К:'K',Қ:'Q',Л:'L',М:'M',Н:'N',Ң:'N',О:'O',Ө:'O',П:'P',Р:'R',С:'S',Т:'T',У:'U',Ұ:'U',Ү:'U',Ф:'F',Х:'H',Һ:'H',Ц:'C',Ч:'Ch',Ш:'Sh',Щ:'Sh',Ы:'Y',І:'I',Э:'E',Ю:'Yu',Я:'Ya'};
+    const tag=c?[...c.toUpperCase()].map(ch=>TR[ch]??ch).join('').replace(/[^A-Za-z0-9]+/g,''):'barlyq';
+    const fname=`BJB2_Informatika_${tag||'synyp'}_rubrika_${ymd}.xlsx`; // ASCII: кейбір браузерлер кирилл атауын «download» деп өзгертеді
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fname;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+    toast(`Рубрика жүктелді: ${n} оқушы`);
+  }catch(e){console.error(e);toast('Рубрика жасалмады: интернетті тексеріп, қайта басыңыз')}
+  finally{btn.disabled=false;btn.textContent=old}
 }
 function tsv(){
   const h=['Аты-жөні','Сынып','Күйі','Қорытынды балл','Жинаған балл','Айып','%','Бағдарлы баға','Бұзушылық саны',...CR.map(c=>c.code),...T.map((t,ti)=>'Т'+(ti+1)),...P.map(p=>`${p.t+1}${p.l}`),'Басталды','Аяқталды'];
@@ -766,6 +971,7 @@ document.addEventListener('click',e=>{
   else if(act==='tout'){setPass('');stopT();rows=[];render()}
   else if(act==='tpass'){ov(`<h3>Құпиясөзді өзгерту</h3><form id="cpf"><label class="f" for="np1">Жаңа құпиясөз</label><input type="password" id="np1" autocomplete="new-password"><label class="f" for="np2">Қайта жазыңыз</label><input type="password" id="np2" autocomplete="new-password"><div class="err" id="cpe" role="alert"></div><div class="acts"><button class="btn" type="submit">Сақтау</button><button class="btn ghost" type="button" data-act="close">Болдырмау</button></div></form>`);setTimeout(()=>$('np1')?.focus(),40)}
   else if(act==='tcopy'){const t=tsv();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Кесте көшірілді: Excel немесе Google Sheets-ке қойыңыз')).catch(()=>{ov(`<h3>Көшіру</h3><p>Мәтінді белгілеп, көшіріңіз.</p><textarea id="rt" class="imp" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close">Жабу</button></div>`);setTimeout(()=>$('rt')?.select(),50)})}
+  else if(act==='trub')tRub(b);
   else if(act==='det')tDetail(b.dataset.id);
   else if(act==='del'){const x=rows.find(r=>r.id===b.dataset.id);if(!x)return;ov(`<h3>Нәтижені өшіру керек пе?</h3><p><b>${esc(x.name)}</b>, ${esc(x.cls)}: кестеден жойылады. Оқушы бетін қайта ашқанда тестті қайта тапсыра алады.</p><div class="acts"><button class="btn acc" data-act="dodel" data-id="${esc(x.id)}">Иә, өшіру</button><button class="btn ghost" data-act="close">Болдырмау</button></div>`)}
   else if(act==='dodel'){const id=b.dataset.id;closeOv();tDel([id])}
